@@ -15,9 +15,9 @@ O ranking oficial do **Peuba FC**. Os números vêm das partidas de verdade, o c
 | | Jogador | Capitão |
 |---|:---:|:---:|
 | Ver tabelas, estatísticas, disputas e elenco | ✅ | ✅ |
-| Copiar as mensagens prontas para o WhatsApp | ✅ | ✅ |
 | Dar os pontos, comentar e fechar o dia | | ✅ |
 | Escolher os destaques | | ✅ |
+| Copiar as tabelas e os destaques para o WhatsApp | | ✅ |
 | Montar e sortear disputas por posição | | ✅ |
 | Precisa de senha | Não | Sim |
 

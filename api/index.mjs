@@ -1,18 +1,19 @@
 import { abrir, Erro, visaoJogador } from '../lib/nucleo.mjs';
-import { ler, gravar, darSinal, temSinal, ErroBanco } from '../lib/banco.mjs';
+import { ler, gravar, porNoAr, noAr, ErroBanco } from '../lib/banco.mjs';
 import { capitao, cookie, semCookie, entrar, temSenha, podeEnviar, chaveEnvio, ErroAcesso } from '../lib/acesso.mjs';
 
 const json = (status, corpo, mais = {}) => new Response(JSON.stringify(corpo), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...mais } });
 const LIMITE = 5e5;
 
-// O aviso ao vivo só vale com a página do capitão aberta.
-const noAr = async vivo => (vivo && await temSinal() ? vivo : null);
 async function mudar(a, b) {
   for (let vez = 0; vez < 5; vez++) {
     const { versao, db } = await ler(), app = abrir(db);
     if (!Object.hasOwn(app.acoes, a)) return null;
     const r = app.acoes[a](b);
-    if (await gravar(versao, db)) return { app, r };
+    if (!await gravar(versao, db)) continue;
+    // O que o capitão fez já está salvo: se só o aviso falhar, não vira erro para ele.
+    if (a !== 'receber') await porNoAr(app.vivo()).catch(e => console.error(e));
+    return { app, r };
   }
 }
 async function responder(p) {
@@ -20,10 +21,10 @@ async function responder(p) {
   if (p.method === 'GET' && a === 'sessao') return json(200, { capitao: chefe, temSenha: temSenha() });
   if (p.method === 'GET' && a === 'estado') {
     const e = abrir((await ler()).db).estado();
-    return json(200, chefe ? { ...e, capitao: true } : visaoJogador({ ...e, vivo: await noAr(e.vivo) }));
+    return json(200, chefe ? { ...e, capitao: true } : visaoJogador({ ...e, vivo: await noAr() }));
   }
-  // Igual para todo mundo, então a Vercel guarda por 10 segundos: o time inteiro com a página aberta vira poucos pedidos ao banco.
-  if (p.method === 'GET' && a === 'aovivo') return json(200, { vivo: await noAr(abrir((await ler()).db).vivo()) }, { 'vercel-cdn-cache-control': 'max-age=10' });
+  // Igual para todo mundo, então a Vercel guarda por 1 segundo: o time inteiro com a página aberta vira poucos pedidos ao banco.
+  if (p.method === 'GET' && a === 'aovivo') return json(200, { vivo: await noAr() }, { 'vercel-cdn-cache-control': 'max-age=1' });
   if (p.method !== 'POST') return json(404, { erro: 'Não encontrado.' });
   if (!p.headers.get('content-type')?.startsWith('application/json')) return json(415, { erro: 'Formato inválido.' });
   const texto = await p.text();
@@ -38,14 +39,12 @@ async function responder(p) {
     return json(200, { capitao: false }, { 'set-cookie': semCookie });
   }
   if (a === 'receber' ? !podeEnviar(p) : !chefe) return json(401, { erro: a === 'receber' ? 'A senha mudou. Digite de novo.' : 'Só o capitão pode mexer. Entre com a senha.' });
-  if (a === 'aqui') { await darSinal(); return json(200, {}); }
+  if (a === 'aqui') { await porNoAr(abrir((await ler()).db).vivo()); return json(200, {}); }
   const feito = await mudar(a, b);
   if (feito === null) return json(404, { erro: 'Não encontrado.' });
   if (!feito) return json(409, { erro: 'Muita coisa mudando ao mesmo tempo. Tente de novo.' });
   if (a === 'receber') return json(200, feito.r);
-  const e = feito.app.estado();
-  if (e.vivo) await darSinal();
-  return json(200, { ...e, capitao: true });
+  return json(200, { ...feito.app.estado(), capitao: true });
 }
 export default {
   async fetch(p) {

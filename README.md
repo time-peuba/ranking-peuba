@@ -29,7 +29,7 @@ O dia que ainda está sendo montado não aparece para os jogadores. A tabela só
 - 🔴 **Ao vivo:** um aviso aparece para o time enquanto o capitão monta a tabela.
 - 📊 **Estatísticas:** nota, gols, assistências, desarmes e passes, no total do dia e jogo a jogo.
 - ⚔️ **Disputa por posição:** números lado a lado, sorteio, chaveamento e anotações do capitão.
-- 👥 **Jogadores:** o elenco do clube, e uma página para cada um com colocações, números e o dia a dia.
+- 👥 **Jogadores:** o elenco do clube, com apelido e posição.
 - 📋 **Regras:** a conta inteira explicada, sem segredo.
 
 ## Como funciona a pontuação

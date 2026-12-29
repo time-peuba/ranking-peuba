@@ -9,6 +9,8 @@ async function responder(p) {
   const a = new URL(p.url).searchParams.get('a') ?? '', chefe = capitao(p);
   if (p.method === 'GET' && a === 'sessao') return json(200, { capitao: chefe, temSenha: temSenha() });
   if (p.method === 'GET' && a === 'estado') { const { estado } = abrir((await ler()).db); return json(200, chefe ? { ...estado(), capitao: true } : visaoJogador(estado())); }
+  // Igual para todo mundo, então a Vercel guarda por 10 segundos: o time inteiro com a página aberta vira poucos pedidos ao banco.
+  if (p.method === 'GET' && a === 'aovivo') return json(200, { vivo: abrir((await ler()).db).vivo() }, { 'vercel-cdn-cache-control': 'max-age=10' });
   if (p.method !== 'POST') return json(404, { erro: 'Não encontrado.' });
   if (!p.headers.get('content-type')?.startsWith('application/json')) return json(415, { erro: 'Formato inválido.' });
   const texto = await p.text();

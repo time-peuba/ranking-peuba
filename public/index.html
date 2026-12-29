@@ -46,12 +46,13 @@ th button{background:none;border:0;padding:4px 0;color:inherit;font-size:13px}.l
 .cmp{width:auto;min-width:min(100%,420px)}.cmp th:not(.e),.cmp td:not(.e){min-width:96px}.cmp thead th{color:var(--tx);font-weight:650;font-size:15px}.cmp td{padding:6px 8px}.cmp tr>.e:first-child{position:sticky;left:0;background:var(--sup);z-index:1}.cmp .grupo th{padding-top:14px;color:var(--txCor);font-weight:650}.cmp td.melhor{color:var(--txCor);font-weight:700}
 .tit{margin:20px 0 8px;font-size:16px}.notas{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px 14px}.notas label,.geral{display:grid;gap:4px;font-size:14px;color:var(--mut)}.notas input,.geral textarea{font-size:16px;color:var(--tx);width:100%}.geral{margin-top:10px}textarea{font:inherit;background:var(--bg);border:1px solid var(--lin);border-radius:6px;padding:8px 10px;resize:vertical;color-scheme:dark}
 [hidden]{display:none!important}.ent{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;max-width:760px;margin:24px auto 0}.ent section{background:var(--sup);border:1px solid var(--lin);border-radius:6px;padding:22px;margin:0;display:flex;flex-direction:column}.ent form{display:grid;gap:12px}.ent label{display:grid;gap:4px;font-size:14px;color:var(--mut)}.ent input{color:var(--tx);font-size:16px}.ent .pri,.ent #jog{width:100%;padding:11px}.ent .mut{flex:1 0 auto}.ent form .mut{margin:0}.lista{margin:0;padding:0;list-style:none}.lista li{padding:6px 0;overflow-wrap:anywhere}
+#vivo{display:flex;gap:14px;align-items:center;background:var(--sup);border:1px solid var(--cor);border-radius:6px;padding:12px 16px;margin:0 0 18px}#vivo b{display:block}#vivo span{color:var(--mut);font-size:14px}#vivo em{flex:none;font-style:normal;font-weight:700;font-size:13px;background:var(--cor);color:#fff;border-radius:4px;padding:3px 9px;display:flex;gap:7px;align-items:center;white-space:nowrap}#vivo em::before{content:"";width:8px;height:8px;border-radius:50%;background:#fff;animation:pisca 1.4s ease-in-out infinite}@keyframes pisca{50%{opacity:.25}}@media(prefers-reduced-motion:reduce){#vivo em::before{animation:none}}
 details{margin-top:14px}summary{cursor:pointer}dl{max-width:70ch}dt{font-weight:650;margin-top:16px}dd{margin:2px 0 0;color:#d2d0cc}
 @media(max-width:760px){.duas{grid-template-columns:minmax(0,1fr)}}
 </style></head><body>
 <header><div class="w"><svg viewBox="0 0 52 62" aria-hidden="true"><path d="M26 2 49 8v26c0 13-9 21-23 26C12 55 3 47 3 34V8z" fill="#090909" stroke="#fff" stroke-width="2"/><g fill="#ff3a35"><path d="M26 9l6 5H20zM21 16h10v6H21z"/><path d="M19 23h14v3H19zM21.500 28h9l.8 6H20.700zM20.300 37h11.400l.8 6h-13zM19 46h14l.6 5H18.400z"/></g><path d="M18 17 8 13v8zM34 17l10-4v8z" fill="#fff" opacity=".85"/></svg><h1>Ranking Peuba FC</h1><div class="busca"><span id="ult"></span><button class="pri" id="buscar" hidden>Atualizar jogos</button><button id="sair" hidden></button></div>
 <nav role="tablist" id="nav"></nav></div></header>
-<main class="w"><div id="msg" role="status"></div><div id="tela"></div></main>
+<main class="w"><div id="msg" role="status"></div><div role="status"><div id="vivo" hidden></div></div><div id="tela"></div></main>
 <script>
 const $=s=>document.querySelector(s),h=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
 const abertas={};
@@ -155,7 +156,12 @@ function regras(){const g=E.regras,P={ATA:'Atacante',MEI:'Meio',DEF:'Defesa',GL:
 <dt>Disputa por posição</dt><dd>Entra em disputa quem apareceu em menos da metade das tabelas da semana, ou quem ficou fora do TOP ${E.top} em todos os dias que jogou. O capitão escolhe quem disputa cada posição, compara os números, sorteia os confrontos ou decide direto, e anota o motivo. Os números não decidem sozinhos. Com número quebrado, quem passa direto também sai no sorteio.</dd>
 <dt>Empate</dt><dd>No dia, quem tem os mesmos pontos sai na ordem da sugestão, e o capitão pode trocar com o botão Subir. Na semana, a ordem usa o valor exato e depois a nota da EA.</dd></dl>`}
 const ABAS={montar:['Montar o dia',montar],tabelas:['Tabelas',tabelas],estat:['Estatísticas',estatisticas],disputa:['Disputa',disputa],jogadores:['Jogadores',jogadores],regras:['Regras',regras]};
-function desenha(){const y=scrollY,rl=[...document.querySelectorAll('.rol')].map(e=>e.scrollLeft),at=document.activeElement,k=at&&[...at.attributes].find(a=>a.name.startsWith('data-')),cur=at?.matches?.('input[type=text],textarea')?[at.selectionStart,at.selectionEnd]:null;
+// Só para quem olha: avisa que o capitão está montando o dia, sem redesenhar a página.
+function mostraVivo(){const v=E&&!E.capitao&&E.vivo,x=$('#vivo'),t=v?`<em>AO VIVO</em><div><b>O capitão está montando a tabela do dia</b><span>${v.feitos?`${v.feitos} de ${v.total} jogadores já ${v.feitos===1?'tem':'têm'} pontos. `:''}Ela aparece aqui assim que for fechada.</span></div>`:'';x.hidden=!v;if(x.dataset.t!==t){x.dataset.t=t;x.innerHTML=t}}
+async function olhaVivo(){if(!E||E.capitao||document.hidden)return;let v;try{const r=await fetch('/api?a=aovivo');if(!r.ok)return;v=(await r.json()).vivo}catch{return}
+ if(!E||E.capitao)return;const parou=E.vivo&&!v,tinha=new Set(E.dias.map(d=>d.data));E.vivo=v;mostraVivo();
+ if(parou&&await api('estado')){const n=E.dias.find(d=>!tinha.has(d.data));if(n)aviso(`Saiu a tabela do dia ${n.data.split('-').reverse().join('/')}!`)}}
+function desenha(){mostraVivo();const y=scrollY,rl=[...document.querySelectorAll('.rol')].map(e=>e.scrollLeft),at=document.activeElement,k=at&&[...at.attributes].find(a=>a.name.startsWith('data-')),cur=at?.matches?.('input[type=text],textarea')?[at.selectionStart,at.selectionEnd]:null;
  if(!E.capitao&&aba==='montar')aba='tabelas';$('#buscar').hidden=!E.capitao;$('#sair').hidden=false;$('#sair').textContent=E.capitao?'Sair':'Trocar acesso';
  $('#nav').innerHTML=Object.entries(ABAS).filter(([k])=>E.capitao||k!=='montar').map(([k,[n]])=>`<button role="tab" data-aba="${k}" aria-selected="${k===aba}">${n}</button>`).join('');
  $('#ult').textContent=E.capitao&&E.ultimaBusca?'Última busca: '+new Date(E.ultimaBusca).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'';
@@ -206,7 +212,7 @@ document.addEventListener('toggle',e=>{const ab=e.target.dataset?.abre;if(ab&&e.
 // Entrada: jogador só olha, sem senha. Capitão entra com a senha e mexe em tudo.
 const lembra=v=>{try{sessionStorage.setItem('acesso',v)}catch{}},lembrado=()=>{try{return sessionStorage.getItem('acesso')}catch{return ''}};
 async function sessao(){return (await fetch('/api?a=sessao')).json()}
-async function entrada(msg){ E=null;$('#nav').innerHTML='';$('#ult').textContent='';$('#buscar').hidden=$('#sair').hidden=true;aviso(msg,true);
+async function entrada(msg){ E=null;mostraVivo();$('#nav').innerHTML='';$('#ult').textContent='';$('#buscar').hidden=$('#sair').hidden=true;aviso(msg,true);
  $('#tela').innerHTML=`<div class="ent"><section><h2>Sou jogador</h2><p class="mut">Veja as tabelas, as estatísticas e as disputas. Não precisa de senha.</p><button id="jog">Entrar para ver</button></section>
  <section><h2>Sou o capitão</h2><form id="fcap"><label>Senha<input type="password" id="senha" maxlength="100" autocomplete="current-password" required></label><button class="pri">Entrar como capitão</button></form></section></div>`}
 document.addEventListener('submit',async e=>{if(e.target.id!=='fcap')return;e.preventDefault();const b=e.target.querySelector('button');b.disabled=true;
@@ -214,5 +220,6 @@ document.addEventListener('submit',async e=>{if(e.target.id!=='fcap')return;e.pr
  catch(x){aviso(x instanceof TypeError?'Não deu para falar com o site. Confira a internet e tente de novo.':x.message,true);b.disabled=false;$('#senha').value='';$('#senha').focus()}});
 // Quem só olha recebe as mudanças do capitão sem precisar recarregar.
 setInterval(()=>{if(E&&!E.capitao&&!document.hidden)api('estado')},180000);
+setInterval(olhaVivo,20000);document.addEventListener('visibilitychange',olhaVivo);
 sessao().then(s=>s.capitao||lembrado()==='jogador'?api('estado'):entrada(),()=>entrada());
 </script></body></html>

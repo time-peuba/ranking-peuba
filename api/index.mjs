@@ -1,0 +1,38 @@
+import { abrir, Erro, visaoJogador } from '../lib/nucleo.mjs';
+import { ler, gravar, ErroBanco } from '../lib/banco.mjs';
+import { capitao, cookie, semCookie, entrar, temSenha, podeEnviar, chaveEnvio, ErroAcesso } from '../lib/acesso.mjs';
+
+const json = (status, corpo, mais = {}) => new Response(JSON.stringify(corpo), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...mais } });
+const LIMITE = 5e5;
+
+async function responder(p) {
+  const a = new URL(p.url).searchParams.get('a') ?? '', chefe = capitao(p);
+  if (p.method === 'GET' && a === 'sessao') return json(200, { capitao: chefe, temSenha: temSenha() });
+  if (p.method === 'GET' && a === 'estado') { const { estado } = abrir((await ler()).db); return json(200, chefe ? { ...estado(), capitao: true } : visaoJogador(estado())); }
+  if (p.method !== 'POST') return json(404, { erro: 'Não encontrado.' });
+  if (!p.headers.get('content-type')?.startsWith('application/json')) return json(415, { erro: 'Formato inválido.' });
+  const texto = await p.text();
+  if (texto.length > LIMITE) return json(413, { erro: 'Muito grande.' });
+  let b; try { b = JSON.parse(texto || '{}'); } catch { return json(400, { erro: 'Formato inválido.' }); }
+  if (!b || typeof b !== 'object' || Array.isArray(b)) return json(400, { erro: 'Formato inválido.' });
+  if (a === 'entrar') { await entrar(p, b.senha); return json(200, { capitao: true }, { 'set-cookie': cookie() }); }
+  if (a === 'chaveEnvio') { await entrar(p, b.senha); return json(200, { chave: chaveEnvio() }); }
+  if (a === 'sair') return json(200, { capitao: false }, { 'set-cookie': semCookie });
+  if (a === 'receber' ? !podeEnviar(p) : !chefe) return json(401, { erro: a === 'receber' ? 'A senha mudou. Digite de novo.' : 'Só o capitão pode mexer. Entre com a senha.' });
+  for (let vez = 0; vez < 5; vez++) {
+    const { versao, db } = await ler(), app = abrir(db);
+    if (!Object.hasOwn(app.acoes, a)) return json(404, { erro: 'Não encontrado.' });
+    const r = app.acoes[a](b);
+    if (await gravar(versao, db)) return json(200, a === 'receber' ? r : { ...app.estado(), capitao: true });
+  }
+  return json(409, { erro: 'Muita coisa mudando ao mesmo tempo. Tente de novo.' });
+}
+export default {
+  async fetch(p) {
+    try { return await responder(p); } catch (e) {
+      if (e instanceof Erro || e instanceof ErroAcesso) return json(400, { erro: e.message });
+      if (e instanceof ErroBanco) return json(503, { erro: e.message });
+      console.error(e); return json(500, { erro: 'Deu erro no site. Tente de novo.' });
+    }
+  },
+};

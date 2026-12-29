@@ -1,0 +1,5 @@
+testes
+no-pc
+*.zip
+*.txt
+.env*

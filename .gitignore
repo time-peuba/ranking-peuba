@@ -1,0 +1,7 @@
+*.zip
+.env*
+.vercel
+ligacao.json
+no-pc/
+testes/
+*.txt

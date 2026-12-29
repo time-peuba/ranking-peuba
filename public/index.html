@@ -230,7 +230,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button');i
  else if(b.id==='limpar')api('rascunho',{limparSugestao:true});
  else if(b.id==='sugerir')api('rascunho',{sugestao:true});
  else if(b.id==='fechar'){if(ocupado)return;ocupado=true;const data=$('#data').value;if(await api('fechar',{data})){window.dataSel=null;aba='tabelas';per='dias';sel.dias=data;desenha();scrollTo(0,0)}else scrollTo(0,0);ocupado=false}
- else if(b.id==='buscar'){const n=E.jogos.length;b.disabled=true;if(await api('estado'))aviso(E.jogos.length>n?`${E.jogos.length-n} jogo(s) novo(s).`:'Nenhum jogo novo por aqui. Para puxar da EA, abra o BUSCAR JOGOS no PC e depois clique aqui.');b.disabled=false}});
+ else if(b.id==='buscar'){const n=E.jogos.length;b.disabled=true;if(await api('estado'))aviso(E.jogos.length>n?`${E.jogos.length-n} jogo(s) novo(s).`:'Nenhum jogo novo chegou. Este botão não puxa da EA: abra o programa BUSCAR JOGOS no PC, espere aparecer "Pronto!" e clique aqui de novo.');b.disabled=false}});
 document.addEventListener('change',e=>{const t=e.target,d=t.dataset;
  if(d.jogo)api('rascunho',{jogo:d.jogo,marcado:t.checked});
  else if(d.ign){abertas[d.ign.split('|')[0]]=true;api('rascunho',{ignorar:d.ign})}else if(d.ap)api('jogador',{id:d.ap,apelido:t.value});else if(d.posi)api('jogador',{id:d.posi,posicao:t.value});

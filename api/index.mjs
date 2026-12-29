@@ -1,5 +1,5 @@
 import { abrir, Erro, visaoJogador } from '../lib/nucleo.mjs';
-import { ler, gravar, porNoAr, noAr, ErroBanco } from '../lib/banco.mjs';
+import { ler, gravar, porNoAr, noAr, esperarMudar, ErroBanco } from '../lib/banco.mjs';
 import { capitao, cookie, semCookie, entrar, temSenha, podeEnviar, chaveEnvio, ErroAcesso } from '../lib/acesso.mjs';
 
 const json = (status, corpo, mais = {}) => new Response(JSON.stringify(corpo), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...mais } });
@@ -23,6 +23,9 @@ async function responder(p) {
     const e = abrir((await ler()).db).estado();
     return json(200, chefe ? { ...e, capitao: true } : visaoJogador({ ...e, vivo: await noAr() }));
   }
+  // Quem já está vendo o ao vivo manda o placar que tem, e a resposta só sai quando ele muda.
+  const tem = new URL(p.url).searchParams.get('tem');
+  if (p.method === 'GET' && a === 'aovivo' && /^\d{1,3}-\d{1,3}$/.test(tem ?? '')) return json(200, { vivo: await esperarMudar(tem, { sinal: p.signal }) });
   // Igual para todo mundo, então a Vercel guarda por 1 segundo: o time inteiro com a página aberta vira poucos pedidos ao banco.
   if (p.method === 'GET' && a === 'aovivo') return json(200, { vivo: await noAr() }, { 'vercel-cdn-cache-control': 'max-age=1' });
   if (p.method !== 'POST') return json(404, { erro: 'Não encontrado.' });

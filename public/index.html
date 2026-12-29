@@ -158,9 +158,9 @@ function regras(){const g=E.regras,P={ATA:'Atacante',MEI:'Meio',DEF:'Defesa',GL:
 const ABAS={montar:['Montar o dia',montar],tabelas:['Tabelas',tabelas],estat:['Estatísticas',estatisticas],disputa:['Disputa',disputa],jogadores:['Jogadores',jogadores],regras:['Regras',regras]};
 // Só para quem olha: avisa que o capitão está montando o dia, sem redesenhar a página.
 function mostraVivo(){const v=E&&!E.capitao&&E.vivo,x=$('#vivo'),t=v?`<em>AO VIVO</em><div><b>O capitão está montando a tabela do dia</b><span>${v.feitos?`${v.feitos} de ${v.total} jogadores já ${v.feitos===1?'tem':'têm'} pontos. `:''}Ela aparece aqui assim que for fechada.</span></div>`:'';x.hidden=!v;if(x.dataset.t!==t){x.dataset.t=t;x.innerHTML=t}}
-async function olhaVivo(){if(!E||E.capitao||document.hidden)return;let v;try{const r=await fetch('/api?a=aovivo',{signal:AbortSignal.timeout?.(8000)});if(!r.ok)return;v=(await r.json()).vivo}catch{return}
+async function olhaVivo(signal){if(!E||E.capitao||document.hidden)return;const q=E.vivo?`&tem=${E.vivo.feitos}-${E.vivo.total}`:'';let v;try{const r=await fetch('/api?a=aovivo'+q,{signal});if(!r.ok)return;v=(await r.json()).vivo}catch{return}
  if(!E||E.capitao)return;const parou=E.vivo&&!v,tinha=new Set(E.dias.map(d=>d.data));E.vivo=v;mostraVivo();
- if(parou&&await api('estado')){const n=E.dias.find(d=>!tinha.has(d.data));if(n)aviso(`Saiu a tabela do dia ${n.data.split('-').reverse().join('/')}!`)}}
+ if(parou&&await api('estado')){const n=E.dias.find(d=>!tinha.has(d.data));if(n)aviso(`Saiu a tabela do dia ${n.data.split('-').reverse().join('/')}!`)}return true}
 function desenha(){mostraVivo();const y=scrollY,rl=[...document.querySelectorAll('.rol')].map(e=>e.scrollLeft),at=document.activeElement,k=at&&[...at.attributes].find(a=>a.name.startsWith('data-')),cur=at?.matches?.('input[type=text],textarea')?[at.selectionStart,at.selectionEnd]:null;
  if(!E.capitao&&aba==='montar')aba='tabelas';$('#buscar').hidden=!E.capitao;$('#sair').hidden=false;$('#sair').textContent=E.capitao?'Sair':'Trocar acesso';
  $('#nav').innerHTML=Object.entries(ABAS).filter(([k])=>E.capitao||k!=='montar').map(([k,[n]])=>`<button role="tab" data-aba="${k}" aria-selected="${k===aba}">${n}</button>`).join('');
@@ -205,7 +205,7 @@ document.addEventListener('input',e=>{const k=e.target.dataset?.nota;if(k)notas[
 document.addEventListener('focusout',async e=>{const k=e.target.dataset?.nota;if(!k||!(k in notas))return;const v=notas[k],i=k.indexOf('|'),id=k.slice(i+1);if(await api('anotar',{chave:k.slice(0,i),...(id?{id}:{}),texto:v})&&notas[k]===v)delete notas[k]});
 // Pontos e comentários do dia: mesma ideia das anotações. Enter pula para o próximo jogador.
 const campo=t=>t.dataset?.pt?['pt',t.dataset.pt]:t.dataset?.mot?['mot',t.dataset.mot]:null;
-document.addEventListener('input',e=>{const c=campo(e.target);if(!c)return;if(c[0]==='pt')e.target.value=e.target.value.replace(/\D/g,'');dig[c.join('|')]=e.target.value;if(c[0]==='pt'){clearTimeout(espera);espera=setTimeout(()=>salvaJa(c[1]),600)}});
+document.addEventListener('input',e=>{const c=campo(e.target);if(!c)return;if(c[0]==='pt')e.target.value=e.target.value.replace(/\D/g,'');dig[c.join('|')]=e.target.value;if(c[0]==='pt'){clearTimeout(espera);espera=setTimeout(()=>salvaJa(c[1]),400)}});
 // Parou de digitar, já salva, para o ao vivo contar na hora. Não redesenha a tela, para não fechar o teclado do celular: isso fica para quando ele sai do campo.
 let espera;
 function salvaJa(id){const v=dig['pt|'+id];if(v===undefined)return;fila=fila.then(async()=>{if(dig['pt|'+id]!==v)return;const r=await fetch('/api?a=rascunho',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({avaliar:{id,pontos:v}})});if(r.ok)E=await r.json()}).catch(()=>{})}
@@ -229,12 +229,13 @@ addEventListener('pagehide',()=>{if(E?.capitao&&E.vivo)navigator.sendBeacon('/ap
 // Vai na mesma fila das mudanças, para um sinal atrasado não mostrar uma contagem velha.
 const estouAqui=()=>{if(E?.capitao&&E.vivo)fila=fila.then(()=>fetch('/api?a=aqui',{method:'POST',headers:{'content-type':'application/json'},body:'{}'})).then(()=>{},()=>{})};
 setInterval(estouAqui,25000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)estouAqui()});
-// Pergunta a cada 2 segundos com o ao vivo ligado e a cada 4 com ele desligado. Página esquecida aberta pergunta menos, para não gastar o limite grátis da Vercel.
-let toque=Date.now(),relogio,olhando=false;
-async function ronda(){clearTimeout(relogio);if(olhando)return;olhando=true;try{await olhaVivo()}finally{olhando=false}
- const parado=Date.now()-toque;relogio=setTimeout(ronda,E?.vivo?(parado>6e5?5000:2000):(parado>3e5?15000:4000))}
-for(const ev of ['pointerdown','scroll','keydown'])addEventListener(ev,()=>{const longe=Date.now()-toque>3e5;toque=Date.now();if(longe)ronda()},{passive:true,capture:true});
-for(const ev of ['pageshow','focus','online'])addEventListener(ev,()=>{toque=Date.now();ronda()});
-document.addEventListener('visibilitychange',()=>{if(!document.hidden){toque=Date.now();ronda()}});
+// Com o ao vivo ligado, o pedido fica aberto e o site responde na hora em que o placar muda. Desligado, pergunta a cada 3 segundos, ou 10 se a página ficou esquecida.
+let toque=Date.now(),relogio,corta;
+async function ronda(){clearTimeout(relogio);corta?.abort();const eu=corta=new AbortController(),prazo=setTimeout(()=>eu.abort(),E?.vivo?26000:8000),ok=await olhaVivo(eu.signal);clearTimeout(prazo);
+ if(eu===corta)relogio=setTimeout(ronda,E?.vivo?(ok?200:1500):Date.now()-toque>9e5?10000:3000)}
+for(const ev of ['pointerdown','scroll','keydown'])addEventListener(ev,()=>{const longe=Date.now()-toque>9e5;toque=Date.now();if(longe)ronda()},{passive:true,capture:true});
+// Voltou para a página: o pedido antigo pode ter morrido com a tela apagada, então larga ele e pergunta de novo.
+const voltou=()=>{if(document.hidden)return;toque=Date.now();ronda()};
+for(const ev of ['pageshow','focus','online'])addEventListener(ev,voltou);document.addEventListener('visibilitychange',voltou);
 sessao().then(s=>s.capitao||lembrado()==='jogador'?api('estado'):entrada(),()=>entrada());
 </script></body></html>

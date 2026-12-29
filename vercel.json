@@ -3,7 +3,7 @@
   "framework": null,
   "outputDirectory": "public",
   "regions": ["gru1"],
-  "functions": { "api/index.mjs": { "includeFiles": "lib/inicial.json" } },
+  "functions": { "api/index.mjs": { "includeFiles": "lib/inicial.json", "maxDuration": 30 } },
   "headers": [{ "source": "/(.*)", "headers": [
     { "key": "X-Content-Type-Options", "value": "nosniff" },
     { "key": "Referrer-Policy", "value": "no-referrer" },

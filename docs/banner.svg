@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 320" role="img" aria-label="Ranking Peuba FC">
+<rect width="1200" height="320" fill="#d3121c"/>
+<path d="M205 150 L1200 -60 V130 L205 162z" fill="#fff" opacity=".10"/><path d="M205 174 L1200 190 V390 L205 186z" fill="#fff" opacity=".06"/>
+<rect y="296" width="1200" height="24" fill="#090909"/>
+<g transform="translate(76 34) scale(3.9)"><path d="M26 2 49 8v26c0 13-9 21-23 26C12 55 3 47 3 34V8z" fill="#090909" stroke="#fff" stroke-width="2"/><g fill="#ff3a35"><path d="M26 9l6 5H20zM21 16h10v6H21z"/><path d="M19 23h14v3H19zM21.500 28h9l.8 6H20.700zM20.300 37h11.400l.8 6h-13zM19 46h14l.6 5H18.400z"/></g><path d="M18 17 8 13v8zM34 17l10-4v8z" fill="#fff" opacity=".85"/></g>
+<text x="330" y="172" fill="#fff" font-family="Bahnschrift,'Arial Narrow','Roboto Condensed',Impact,Arial,sans-serif" font-size="100" font-weight="800" textLength="790" lengthAdjust="spacingAndGlyphs">RANKING PEUBA FC</text>
+<text x="334" y="226" fill="#fff" font-family="'Segoe UI',Roboto,Arial,sans-serif" font-size="29">Tabelas do dia, da semana e do mês do time no Pro Clubs</text>
+</svg>

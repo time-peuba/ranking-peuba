@@ -222,6 +222,9 @@ document.addEventListener('submit',async e=>{if(e.target.id!=='fcap')return;e.pr
 setInterval(()=>{if(E&&!E.capitao&&!document.hidden)api('estado')},180000);
 // Fechou a aba no meio da montagem: avisa o site, para o ao vivo não ficar ligado sozinho.
 addEventListener('pagehide',()=>{if(E?.capitao&&E.vivo)navigator.sendBeacon('/api?a=pausar',new Blob(['{}'],{type:'application/json'}))});
+// Enquanto o ao vivo está ligado, a página do capitão avisa que continua aberta. Se travar, cair a internet ou o PC desligar, o sinal para e o aviso some.
+const estouAqui=()=>{if(E?.capitao&&E.vivo)fetch('/api?a=aqui',{method:'POST',headers:{'content-type':'application/json'},body:'{}'}).catch(()=>{})};
+setInterval(estouAqui,25000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)estouAqui()});
 setInterval(olhaVivo,20000);document.addEventListener('visibilitychange',olhaVivo);
 sessao().then(s=>s.capitao||lembrado()==='jogador'?api('estado'):entrada(),()=>entrada());
 </script></body></html>

@@ -1,10 +1,12 @@
 import { abrir, Erro, visaoJogador } from '../lib/nucleo.mjs';
-import { ler, gravar, ErroBanco } from '../lib/banco.mjs';
+import { ler, gravar, darSinal, temSinal, ErroBanco } from '../lib/banco.mjs';
 import { capitao, cookie, semCookie, entrar, temSenha, podeEnviar, chaveEnvio, ErroAcesso } from '../lib/acesso.mjs';
 
 const json = (status, corpo, mais = {}) => new Response(JSON.stringify(corpo), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...mais } });
 const LIMITE = 5e5;
 
+// O aviso ao vivo só vale com a página do capitão aberta.
+const noAr = async vivo => (vivo && await temSinal() ? vivo : null);
 async function mudar(a, b) {
   for (let vez = 0; vez < 5; vez++) {
     const { versao, db } = await ler(), app = abrir(db);
@@ -16,9 +18,12 @@ async function mudar(a, b) {
 async function responder(p) {
   const a = new URL(p.url).searchParams.get('a') ?? '', chefe = capitao(p);
   if (p.method === 'GET' && a === 'sessao') return json(200, { capitao: chefe, temSenha: temSenha() });
-  if (p.method === 'GET' && a === 'estado') { const { estado } = abrir((await ler()).db); return json(200, chefe ? { ...estado(), capitao: true } : visaoJogador(estado())); }
+  if (p.method === 'GET' && a === 'estado') {
+    const e = abrir((await ler()).db).estado();
+    return json(200, chefe ? { ...e, capitao: true } : visaoJogador({ ...e, vivo: await noAr(e.vivo) }));
+  }
   // Igual para todo mundo, então a Vercel guarda por 10 segundos: o time inteiro com a página aberta vira poucos pedidos ao banco.
-  if (p.method === 'GET' && a === 'aovivo') return json(200, { vivo: abrir((await ler()).db).vivo() }, { 'vercel-cdn-cache-control': 'max-age=10' });
+  if (p.method === 'GET' && a === 'aovivo') return json(200, { vivo: await noAr(abrir((await ler()).db).vivo()) }, { 'vercel-cdn-cache-control': 'max-age=10' });
   if (p.method !== 'POST') return json(404, { erro: 'Não encontrado.' });
   if (!p.headers.get('content-type')?.startsWith('application/json')) return json(415, { erro: 'Formato inválido.' });
   const texto = await p.text();
@@ -33,10 +38,14 @@ async function responder(p) {
     return json(200, { capitao: false }, { 'set-cookie': semCookie });
   }
   if (a === 'receber' ? !podeEnviar(p) : !chefe) return json(401, { erro: a === 'receber' ? 'A senha mudou. Digite de novo.' : 'Só o capitão pode mexer. Entre com a senha.' });
+  if (a === 'aqui') { await darSinal(); return json(200, {}); }
   const feito = await mudar(a, b);
   if (feito === null) return json(404, { erro: 'Não encontrado.' });
   if (!feito) return json(409, { erro: 'Muita coisa mudando ao mesmo tempo. Tente de novo.' });
-  return json(200, a === 'receber' ? feito.r : { ...feito.app.estado(), capitao: true });
+  if (a === 'receber') return json(200, feito.r);
+  const e = feito.app.estado();
+  if (e.vivo) await darSinal();
+  return json(200, { ...e, capitao: true });
 }
 export default {
   async fetch(p) {

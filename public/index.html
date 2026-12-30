@@ -90,8 +90,21 @@ const link=id=>`<button class="lk" data-perfil="${h(id)}">${h(nome(id))}</button
 const quem=r=>`<td class="pos">${r.i+1}º</td><td class="e">${link(r.id)}<small>${r.posicoes.join(', ')}${r.escolha?' · melhor do dia':''}${r.vermelhos?` · <span class="D">${r.vermelhos} vermelho${r.vermelhos>1?'s':''}</span>`:''}</small></td>`;
 let jogM='';const dig={};
 const jogoAJogo=J=>`<div class="rol"><table><thead><tr><th></th><th class="e">Adversário</th><th>Placar</th><th>Posição</th><th>Sugestão</th><th>Nota EA</th><th>Gols</th><th>Assist.</th><th>Chutes</th><th>Desarmes</th><th>Passes certos</th><th>Acerto</th><th>Vermelhos</th></tr></thead><tbody>${J.partidas.map((p,i)=>`<tr class="${p.fora?'fora':''}"><td class="pos">${i+1}</td><td class="e">${h(p.rival)}${p.fora?'<small>não conta, saiu antes</small>':''}</td><td class="${p.res}">${p.pro} x ${p.contra}</td><td>${p.pos}</td><td>${p.fora?'–':f1(p.pts)}</td><td>${f1(p.nota)}</td><td>${p.gols}</td><td>${p.assist}</td><td>${p.chutes}</td><td>${p.desarmes}</td><td>${p.passes}/${p.tentados}</td><td>${pct(p)}</td><td class="${p.vermelhos?'D':''}">${p.vermelhos}</td></tr>`).join('')}</tbody></table></div>`;
+// Pede ao programa aberto no PC para buscar na EA e acompanha até ele responder. Não trava a tela: dá para seguir pontuando.
+async function buscar(b){const falar=async(a,c)=>{const r=await fetch('/api?a='+a,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(c||{})}),j=await r.json();if(!r.ok)throw Object.assign(Error(j.erro),{venceu:r.status===401});return j};
+ const n=E.jogos.length,ini=Date.now();b.disabled=true;b.textContent='Buscando...';
+ try{const {id}=await falar('pedirBusca');let s,erros=0;
+  for(;;){await new Promise(r=>setTimeout(r,1200));try{s=(await falar('verBusca')).busca;erros=0}catch(e){if(e.venceu||++erros>3)throw e;continue}
+   if(!s||s.id!==id||s.fase==='pronta'||s.fase==='erro'||Date.now()-ini>(s.fase==='pedida'?18e3:1e5))break}
+  if(!E||!await api('estado'))return;const novos=E.jogos.length-n;
+  if(s?.id===id&&s.fase==='pronta')aviso((s.novos?`${s.novos} jogo(s) novo(s) da EA.`:'A EA não tem jogo novo. Depois da partida, ela pode demorar alguns minutos para mostrar.')+(s.aviso?' '+s.aviso:''));
+  else if(s?.id===id&&s.fase==='erro')aviso(s.erro,true);
+  else if(novos>0)aviso(`${novos} jogo(s) novo(s).`);
+  else aviso(s?.fase==='buscando'?'O PC está demorando para responder. Tente de novo em 1 minuto.':'O PC não respondeu. Deixe o BUSCAR JOGOS aberto no PC, ligado e com internet, e clique de novo.',true);
+ }catch(e){if(e.venceu)await entrada('Sua entrada venceu. Digite a senha de novo.');else aviso(e instanceof TypeError?'Não deu para falar com o site. Confira a internet e tente de novo.':e.message,true)}
+ finally{b.disabled=false;b.textContent='Atualizar jogos'}}
 function montar(){
- if(!E.jogos.length)return `<h2>Nenhum jogo para montar</h2><p class="mut">${E.ultimaBusca?'Todos os jogos encontrados já estão em alguma tabela.':'Acabou a jogatina?'} Abra o BUSCAR JOGOS no PC para puxar os números da EA.</p>`;
+ if(!E.jogos.length)return `<h2>Nenhum jogo para montar</h2><p class="mut">${E.ultimaBusca?'Todos os jogos encontrados já estão em alguma tabela.':'Acabou a jogatina?'} Com o BUSCAR JOGOS aberto no PC, clique em Atualizar jogos.</p>`;
  const R=E.rascunho,marc=E.jogos.filter(j=>j.marcado);
  return `<section><h2>Jogos desta tabela</h2><p class="mut">Já vem marcada a última noite de jogos. Desmarque o que não vale.</p><div class="jogos">${E.jogos.map(j=>`<label class="jogo"><input type="checkbox" data-jogo="${h(j.id)}" ${j.marcado?'checked':''}><span><b>${h(j.rival)}</b><small>${TIPO[j.tipo]||h(j.tipo)}, ${new Date(j.quando).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:"2-digit"})}h</small></span><strong class="${j.res}">${j.pro} x ${j.contra}</strong></label>`).join('')}</div></section>
  <section><h2>Quem caiu ou quitou antes dos ${E.regras.minutoMinimo} minutos?</h2><p class="mut">Marque quem saiu e aquela partida não conta para ele, nem para o mínimo de ${E.regras.minimoPartidas}. Saiu depois dos ${E.regras.minutoMinimo}, deixe desmarcado, porque conta. A EA não informa os minutos: o alerta aparece em quem quase não tocou na bola.</p>${marc.map(j=>{const at=j.jogadores,k=p=>j.id+'|'+p.id,cx=at.filter(p=>R.ignorados[k(p)]),su=at.filter(p=>j.suspeitos.includes(p.id)&&!R.ignorados[k(p)]);return `<details class="queda" data-queda="${h(j.id)}" ${(abertas[j.id]??su.length>0)?'open':''}><summary><b>${h(j.rival)}</b> ${j.pro} x ${j.contra}${cx.length?` · fora da conta: ${cx.map(p=>h(nome(p.id))).join(', ')}`:''}${su.length?` <span class="alerta">· confira ${su.map(p=>h(nome(p.id))).join(', ')}</span>`:''}</summary><div class="lin">${at.map(p=>`<label><input type="checkbox" data-ign="${h(k(p))}" ${R.ignorados[k(p)]?'checked':''}><span class="${j.suspeitos.includes(p.id)?'alerta':''}">${h(nome(p.id))} (nota ${f1(p.nota)}, ${p.tentados} passes${p.vermelhos?', vermelho':''})</span></label>`).join('')}</div></details>`}).join('')}</section>
@@ -108,7 +121,7 @@ let diaE='',jogE='',ordE='nota';
 const CE=[['jogos','Jogos'],['vitorias','V'],['empates','E'],['derrotas','D'],['nota','Nota média'],['melhorNota','Maior nota'],['gols','Gols'],['assist','Assist.'],['chutes','Chutes'],['desarmes','Desarmes'],['passes','Passes certos'],['acerto','Acerto'],['vermelhos','Vermelhos']];
 function estatisticas(){
  const ops=[...(E.estat.length?[{k:'aberto',n:'Dia em montagem',l:E.estat,min:new Set(E.previa.map(r=>r.id))}]:[]),...E.dias.map(d=>({k:d.chave,n:d.chave.split('-').reverse().join('/'),l:d.estat,min:new Set(d.linhas.map(r=>r.id))}))].filter(o=>o.l.length);
- if(!ops.length)return '<h2>Ainda não tem estatística</h2><p class="mut">'+(E.capitao?'Abra o BUSCAR JOGOS no PC para puxar os números da EA.':'Ela aparece aqui quando o capitão fechar o primeiro dia.')+'</p>';
+ if(!ops.length)return '<h2>Ainda não tem estatística</h2><p class="mut">'+(E.capitao?'Com o BUSCAR JOGOS aberto no PC, clique em Atualizar jogos.':'Ela aparece aqui quando o capitão fechar o primeiro dia.')+'</p>';
  const o=ops.find(x=>x.k===diaE)||ops[0],val=(r,k)=>k==='acerto'?(r.tentados?r.passes/r.tentados:-1):r[k]??-1,mostra=(r,k)=>k==='acerto'?pct(r):k==='nota'||k==='melhorNota'?(r[k]===null?'–':f1(r[k])):k==='passes'?`${r.passes}/${r.tentados}`:r[k];
  const l=[...o.l].sort((a,b)=>val(b,ordE)-val(a,ordE)||val(b,'nota')-val(a,'nota')),na=o.l.filter(r=>o.min.has(r.id)),J=l.find(r=>r.id===jogE)||l[0];
  const lider=(k,t)=>{const mx=Math.max(0,...na.map(r=>val(r,k)));return mx?`<div class="dest"><small>${t}</small><b>${na.filter(r=>val(r,k)===mx).map(r=>h(nome(r.id))).join(', ')}</b><span>${k==='nota'?f1(mx):mx}</span></div>`:''};
@@ -230,7 +243,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button');i
  else if(b.id==='limpar')api('rascunho',{limparSugestao:true});
  else if(b.id==='sugerir')api('rascunho',{sugestao:true});
  else if(b.id==='fechar'){if(ocupado)return;ocupado=true;const data=$('#data').value;if(await api('fechar',{data})){window.dataSel=null;aba='tabelas';per='dias';sel.dias=data;desenha();scrollTo(0,0)}else scrollTo(0,0);ocupado=false}
- else if(b.id==='buscar'){const n=E.jogos.length;b.disabled=true;if(await api('estado'))aviso(E.jogos.length>n?`${E.jogos.length-n} jogo(s) novo(s).`:'Nenhum jogo novo chegou. Este botão não puxa da EA: abra o programa BUSCAR JOGOS no PC, espere aparecer "Pronto!" e clique aqui de novo.');b.disabled=false}});
+ else if(b.id==='buscar')buscar(b)});
 document.addEventListener('change',e=>{const t=e.target,d=t.dataset;
  if(d.jogo)api('rascunho',{jogo:d.jogo,marcado:t.checked});
  else if(d.ign){abertas[d.ign.split('|')[0]]=true;api('rascunho',{ignorar:d.ign})}else if(d.ap)api('jogador',{id:d.ap,apelido:t.value});else if(d.posi)api('jogador',{id:d.posi,posicao:t.value});

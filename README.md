@@ -66,8 +66,8 @@ A média do time entra como um jogo a mais para cada um. Assim, quem jogou pouco
 
 ## Rotina do capitão
 
-1. Abrir o **BUSCAR JOGOS** no PC. Em noite longa, a cada 8 ou 9 partidas, porque a EA só mostra as 10 últimas de cada tipo.
-2. Entrar no site como capitão e clicar em **Atualizar jogos**.
+1. Deixar o **BUSCAR JOGOS** aberto no PC enquanto o time joga.
+2. Entrar no site como capitão, até pelo celular, e clicar em **Atualizar jogos**. Em noite longa, a cada 8 ou 9 partidas, porque a EA só mostra as 10 últimas de cada tipo.
 3. Marcar quem saiu cedo, dar os pontos e clicar em **Fechar o dia**.
 4. Escolher os destaques e copiar as mensagens para o grupo.
 
@@ -75,8 +75,9 @@ A média do time entra como um jogo a mais para cada um. Assim, quem jogou pouco
 
 ```mermaid
 flowchart LR
-  EA[Página do clube na EA] -->|quando o capitão abre| PC[BUSCAR JOGOS no PC]
-  PC -->|envia os jogos| API[Site na Vercel]
+  EA[Página do clube na EA] -->|quando o capitão pede| PC[BUSCAR JOGOS no PC]
+  API[Site na Vercel] -->|botão Atualizar jogos| PC
+  PC -->|envia os jogos| API
   API <--> DB[(Redis no Upstash)]
   C[Capitão, com senha] <--> API
   J[Jogadores, só leitura] --> API

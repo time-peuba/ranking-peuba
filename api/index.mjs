@@ -1,9 +1,10 @@
+import { randomUUID } from 'node:crypto';
 import { abrir, Erro, visaoJogador } from '../lib/nucleo.mjs';
-import { ler, gravar, porNoAr, noAr, esperarMudar, ErroBanco } from '../lib/banco.mjs';
+import { ler, gravar, porNoAr, noAr, esperarMudar, pedirBusca, verBusca, pegarPedido, responderBusca, ErroBanco } from '../lib/banco.mjs';
 import { capitao, cookie, semCookie, entrar, temSenha, podeEnviar, chaveEnvio, ErroAcesso } from '../lib/acesso.mjs';
 
 const json = (status, corpo, mais = {}) => new Response(JSON.stringify(corpo), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...mais } });
-const LIMITE = 5e5;
+const LIMITE = 5e5, DO_PC = ['receber', 'pegarPedido', 'responderBusca'];
 
 async function mudar(a, b) {
   for (let vez = 0; vez < 5; vez++) {
@@ -41,8 +42,13 @@ async function responder(p) {
     if (chefe) try { await mudar('pausar', {}); } catch (e) { console.error(e); }
     return json(200, { capitao: false }, { 'set-cookie': semCookie });
   }
-  if (a === 'receber' ? !podeEnviar(p) : !chefe) return json(401, { erro: a === 'receber' ? 'A senha mudou. Digite de novo.' : 'Só o capitão pode mexer. Entre com a senha.' });
+  const doPc = DO_PC.includes(a);
+  if (doPc ? !podeEnviar(p) : !chefe) return json(401, { erro: doPc ? 'A senha mudou. Digite de novo.' : 'Só o capitão pode mexer. Entre com a senha.' });
   if (a === 'aqui') { await porNoAr(abrir((await ler()).db).vivo()); return json(200, {}); }
+  if (a === 'pegarPedido') return json(200, { id: await pegarPedido() });
+  if (a === 'responderBusca') { await responderBusca(b); return json(200, {}); }
+  if (a === 'pedirBusca') return json(200, await pedirBusca(randomUUID()));
+  if (a === 'verBusca') return json(200, { busca: await verBusca() });
   const feito = await mudar(a, b);
   if (feito === null) return json(404, { erro: 'Não encontrado.' });
   if (!feito) return json(409, { erro: 'Muita coisa mudando ao mesmo tempo. Tente de novo.' });

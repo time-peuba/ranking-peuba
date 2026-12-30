@@ -66,8 +66,8 @@ A média do time entra como um jogo a mais para cada um. Assim, quem jogou pouco
 
 ## Rotina do capitão
 
-1. Deixar o **BUSCAR JOGOS** aberto no PC enquanto o time joga.
-2. Entrar no site como capitão, até pelo celular, e clicar em **Atualizar jogos**. Em noite longa, a cada 8 ou 9 partidas, porque a EA só mostra as 10 últimas de cada tipo.
+1. Entrar no site como capitão, no PC ou no celular.
+2. Clicar em **Atualizar jogos**. Em noite longa, a cada 8 ou 9 partidas, porque a EA só mostra as 10 últimas de cada tipo.
 3. Marcar quem saiu cedo, dar os pontos e clicar em **Fechar o dia**.
 4. Escolher os destaques e copiar as mensagens para o grupo.
 
@@ -75,9 +75,9 @@ A média do time entra como um jogo a mais para cada um. Assim, quem jogou pouco
 
 ```mermaid
 flowchart LR
-  EA[Página do clube na EA] -->|quando o capitão pede| PC[BUSCAR JOGOS no PC]
-  API[Site na Vercel] -->|botão Atualizar jogos| PC
-  PC -->|envia os jogos| API
+  API[Site na Vercel] -->|botão Atualizar jogos| B[Busca na Cloudflare]
+  B -->|lê| EA[Página do clube na EA]
+  B -->|devolve os jogos| API
   API <--> DB[(Redis no Upstash)]
   C[Capitão, com senha] <--> API
   J[Jogadores, só leitura] --> API
@@ -92,8 +92,8 @@ flowchart LR
 | `lib/disputa.mjs` | Quem entra em disputa, sorteio e chaveamento |
 | `lib/acesso.mjs` | Senha, sessão e limite de tentativas |
 | `lib/banco.mjs` | Leitura e gravação no Redis |
-
-O atalho BUSCAR JOGOS não fica neste repositório. Ele é entregue direto ao capitão.
+| `lib/busca.mjs` | O pedido do botão Atualizar jogos |
+| `busca/` | O serviço que lê a página da EA, publicado na Cloudflare |
 
 <details>
 <summary><b>Publicar uma cópia</b></summary>

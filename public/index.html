@@ -90,18 +90,12 @@ const link=id=>`<button class="lk" data-perfil="${h(id)}">${h(nome(id))}</button
 const quem=r=>`<td class="pos">${r.i+1}º</td><td class="e">${link(r.id)}<small>${r.posicoes.join(', ')}${r.escolha?' · melhor do dia':''}${r.vermelhos?` · <span class="D">${r.vermelhos} vermelho${r.vermelhos>1?'s':''}</span>`:''}</small></td>`;
 let jogM='';const dig={};
 const jogoAJogo=J=>`<div class="rol"><table><thead><tr><th></th><th class="e">Adversário</th><th>Placar</th><th>Posição</th><th>Sugestão</th><th>Nota EA</th><th>Gols</th><th>Assist.</th><th>Chutes</th><th>Desarmes</th><th>Passes certos</th><th>Acerto</th><th>Vermelhos</th></tr></thead><tbody>${J.partidas.map((p,i)=>`<tr class="${p.fora?'fora':''}"><td class="pos">${i+1}</td><td class="e">${h(p.rival)}${p.fora?'<small>não conta, saiu antes</small>':''}</td><td class="${p.res}">${p.pro} x ${p.contra}</td><td>${p.pos}</td><td>${p.fora?'–':f1(p.pts)}</td><td>${f1(p.nota)}</td><td>${p.gols}</td><td>${p.assist}</td><td>${p.chutes}</td><td>${p.desarmes}</td><td>${p.passes}/${p.tentados}</td><td>${pct(p)}</td><td class="${p.vermelhos?'D':''}">${p.vermelhos}</td></tr>`).join('')}</tbody></table></div>`;
-// Pede ao programa aberto no PC para buscar na EA e acompanha até ele responder. Não trava a tela: dá para seguir pontuando.
-async function buscar(b){const falar=async(a,c)=>{const r=await fetch('/api?a='+a,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(c||{})}),j=await r.json();if(!r.ok)throw Object.assign(Error(j.erro),{venceu:r.status===401});return j};
- const n=E.jogos.length,ini=Date.now();b.disabled=true;b.textContent='Buscando...';
- try{const {id}=await falar('pedirBusca');let s,erros=0;
-  for(;;){await new Promise(r=>setTimeout(r,1200));try{s=(await falar('verBusca')).busca;erros=0}catch(e){if(e.venceu||++erros>3)throw e;continue}
-   if(!s||s.id!==id||s.fase==='pronta'||s.fase==='erro'||Date.now()-ini>(s.fase==='pedida'?18e3:1e5))break}
-  if(!E||!await api('estado'))return;const novos=E.jogos.length-n;
-  if(s?.id===id&&s.fase==='pronta')aviso((s.novos?`${s.novos} jogo(s) novo(s) da EA.`:'A EA não tem jogo novo. Depois da partida, ela pode demorar alguns minutos para mostrar.')+(s.aviso?' '+s.aviso:''));
-  else if(s?.id===id&&s.fase==='erro')aviso(s.erro,true);
-  else if(novos>0)aviso(`${novos} jogo(s) novo(s).`);
-  else aviso('Não deu para buscar as partidas agora. Tente de novo daqui a pouco.',true);
- }catch(e){if(e.venceu)await entrada('Sua entrada venceu. Digite a senha de novo.');else aviso(e instanceof TypeError?'Não deu para falar com o site. Confira a internet e tente de novo.':e.message,true)}
+// Busca as partidas na EA. Não trava a tela: dá para seguir pontuando enquanto espera.
+async function buscar(b){b.disabled=true;b.textContent='Buscando...';
+ try{const r=await fetch('/api?a=buscar',{method:'POST',headers:{'content-type':'application/json'},body:'{}'}),j=await r.json();
+  if(r.status===401)return await entrada('Sua entrada venceu. Digite a senha de novo.');if(!r.ok)throw Error(j.erro);
+  if(!E||!await api('estado'))return;aviso((j.novos?`${j.novos} ${j.novos===1?'jogo novo':'jogos novos'}.`:'Nenhum jogo novo. Depois da partida, a EA pode demorar alguns minutos para mostrar.')+(j.aviso?' '+j.aviso:''));
+ }catch(e){aviso(e instanceof TypeError||e instanceof SyntaxError?'Não deu para buscar agora. Confira a internet e tente de novo.':e.message,true)}
  finally{b.disabled=false;b.textContent='Atualizar jogos'}}
 function montar(){
  if(!E.jogos.length)return `<h2>Nenhum jogo para montar</h2><p class="mut">${E.ultimaBusca?'Todos os jogos encontrados já estão em alguma tabela.':'Acabou a jogatina?'} Clique em Atualizar jogos para buscar as partidas.</p>`;

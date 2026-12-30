@@ -3,3 +3,4 @@ no-pc
 *.zip
 *.txt
 .env*
+busca/

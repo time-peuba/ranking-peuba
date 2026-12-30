@@ -4,6 +4,7 @@ import { buscarNaEA, ErroBusca } from '../lib/busca.mjs';
 import { capitao, cookie, semCookie, entrar, temSenha, podeEnviar, chaveEnvio, ErroAcesso } from '../lib/acesso.mjs';
 
 const json = (status, corpo, mais = {}) => new Response(JSON.stringify(corpo), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...mais } });
+const ultimoDia = db => db.dias.reduce((m, d) => (d.data > m ? d.data : m), '');
 const LIMITE = 5e5, COM_CHAVE = ['receber', 'conferirChave'];
 
 async function mudar(a, b) {
@@ -13,7 +14,7 @@ async function mudar(a, b) {
     const r = app.acoes[a](b);
     if (!await gravar(versao, db)) continue;
     // O que o capitão fez já está salvo: se só o aviso falhar, não vira erro para ele.
-    if (a !== 'receber') await porNoAr(app.vivo()).catch(e => console.error(e));
+    if (a !== 'receber') await porNoAr(app.vivo(), ultimoDia(db)).catch(e => console.error(e));
     return { app, r };
   }
 }
@@ -22,13 +23,13 @@ async function responder(p) {
   if (p.method === 'GET' && a === 'sessao') return json(200, { capitao: chefe, temSenha: temSenha() });
   if (p.method === 'GET' && a === 'estado') {
     const e = abrir((await ler()).db).estado();
-    return json(200, chefe ? { ...e, capitao: true } : visaoJogador({ ...e, vivo: await noAr() }));
+    return json(200, chefe ? { ...e, capitao: true } : visaoJogador({ ...e, vivo: (await noAr()).vivo }));
   }
   // Quem já está vendo o ao vivo manda o placar que tem, e a resposta só sai quando ele muda.
   const tem = new URL(p.url).searchParams.get('tem');
-  if (p.method === 'GET' && a === 'aovivo' && /^\d{1,3}-\d{1,3}$/.test(tem ?? '')) return json(200, { vivo: await esperarMudar(tem, { sinal: p.signal }) });
+  if (p.method === 'GET' && a === 'aovivo' && /^\d{1,3}-\d{1,3}$/.test(tem ?? '')) return json(200, await esperarMudar(tem, { sinal: p.signal }));
   // Igual para todo mundo, então a Vercel guarda por 1 segundo: o time inteiro com a página aberta vira poucos pedidos ao banco.
-  if (p.method === 'GET' && a === 'aovivo') return json(200, { vivo: await noAr() }, { 'vercel-cdn-cache-control': 'max-age=1' });
+  if (p.method === 'GET' && a === 'aovivo') return json(200, await noAr(), { 'vercel-cdn-cache-control': 'max-age=1' });
   if (p.method !== 'POST') return json(404, { erro: 'Não encontrado.' });
   if (!p.headers.get('content-type')?.startsWith('application/json')) return json(415, { erro: 'Formato inválido.' });
   const texto = await p.text();
@@ -44,7 +45,7 @@ async function responder(p) {
   }
   const comChave = COM_CHAVE.includes(a);
   if (comChave ? !podeEnviar(p) : !chefe) return json(401, { erro: comChave ? 'A senha mudou. Digite de novo.' : 'Só o capitão pode mexer. Entre com a senha.' });
-  if (a === 'aqui') { await porNoAr(abrir((await ler()).db).vivo()); return json(200, {}); }
+  if (a === 'aqui') { const { db } = await ler(); await porNoAr(abrir(db).vivo(), ultimoDia(db)); return json(200, {}); }
   if (a === 'conferirChave') return json(200, {});
   if (a === 'buscar') {
     const veio = await mudar('receber', await buscarNaEA());

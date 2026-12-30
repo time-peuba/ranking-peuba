@@ -46,6 +46,7 @@ th button{background:none;border:0;padding:4px 0;color:inherit;font-size:13px}.l
 .cmp{width:auto;min-width:min(100%,420px)}.cmp th:not(.e),.cmp td:not(.e){min-width:96px}.cmp thead th{color:var(--tx);font-weight:650;font-size:15px}.cmp td{padding:6px 8px}.cmp tr>.e:first-child{position:sticky;left:0;background:var(--sup);z-index:1}.cmp .grupo th{padding-top:14px;color:var(--txCor);font-weight:650}.cmp td.melhor{color:var(--txCor);font-weight:700}
 .tit{margin:20px 0 8px;font-size:16px}.notas{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px 14px}.notas label,.geral{display:grid;gap:4px;font-size:14px;color:var(--mut)}.notas input,.geral textarea{font-size:16px;color:var(--tx);width:100%}.geral{margin-top:10px}textarea{font:inherit;background:var(--bg);border:1px solid var(--lin);border-radius:6px;padding:8px 10px;resize:vertical;color-scheme:dark}
 [hidden]{display:none!important}.ent{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;max-width:760px;margin:24px auto 0}.ent section{background:var(--sup);border:1px solid var(--lin);border-radius:6px;padding:22px;margin:0;display:flex;flex-direction:column}.ent form{display:grid;gap:12px}.ent label{display:grid;gap:4px;font-size:14px;color:var(--mut)}.ent input{color:var(--tx);font-size:16px}.ent .pri,.ent #jog{width:100%;padding:11px}.ent .mut{flex:1 0 auto}.ent form .mut{margin:0}.lista{margin:0;padding:0;list-style:none}.lista li{padding:6px 0;overflow-wrap:anywhere}
+#hoje{display:flex;gap:6px 12px;align-items:center;flex-wrap:wrap;border-left:3px solid var(--lin);padding:4px 0 4px 12px;margin:0 0 18px}#hoje[hidden]{display:none}#hoje.saiu{border-color:var(--cor)}#hoje em{font-style:normal;font-weight:700;font-size:12px;background:var(--cor);color:#fff;border-radius:4px;padding:2px 7px}#hoje button{font-size:14px;padding:5px 11px}
 #vivo{display:flex;gap:14px;align-items:center;background:var(--sup);border:1px solid var(--cor);border-radius:6px;padding:12px 16px;margin:0 0 18px}#vivo b{display:block}#vivo span{color:var(--mut);font-size:14px}#vivo em{flex:none;font-style:normal;font-weight:700;font-size:13px;background:var(--cor);color:#fff;border-radius:4px;padding:3px 9px;display:flex;gap:7px;align-items:center;white-space:nowrap}#vivo em::before{content:"";width:8px;height:8px;border-radius:50%;background:#fff;animation:pisca 1.4s ease-in-out infinite}@keyframes pisca{50%{opacity:.25}}@media(prefers-reduced-motion:reduce){#vivo em::before{animation:none}}
 details{margin-top:14px}summary{cursor:pointer}dl{max-width:70ch}dt{font-weight:650;margin-top:16px}dd{margin:2px 0 0;color:#d2d0cc}
 @media(max-width:760px){.duas{grid-template-columns:minmax(0,1fr)}}
@@ -67,7 +68,7 @@ body:has(input:focus,textarea:focus) nav{display:none}}
 </style></head><body>
 <header><div class="w"><svg viewBox="0 0 52 62" aria-hidden="true"><path d="M26 2 49 8v26c0 13-9 21-23 26C12 55 3 47 3 34V8z" fill="#090909" stroke="#fff" stroke-width="2"/><g fill="#ff3a35"><path d="M26 9l6 5H20zM21 16h10v6H21z"/><path d="M19 23h14v3H19zM21.500 28h9l.8 6H20.700zM20.300 37h11.400l.8 6h-13zM19 46h14l.6 5H18.400z"/></g><path d="M18 17 8 13v8zM34 17l10-4v8z" fill="#fff" opacity=".85"/></svg><h1>Ranking Peuba FC</h1><div class="busca"><span id="ult"></span><button class="pri" id="buscar" hidden>Atualizar jogos</button><button id="sair" hidden></button></div>
 <nav role="tablist" id="nav"></nav></div></header>
-<main class="w"><div id="msg" role="status"></div><div role="status"><div id="vivo" hidden></div></div><div id="tela"></div></main>
+<main class="w"><div id="msg" role="status"></div><div role="status"><div id="vivo" hidden></div></div><div id="hoje" hidden></div><div id="tela"></div></main>
 <script>
 const $=s=>document.querySelector(s),h=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt()+';');
 const abertas={};
@@ -76,12 +77,12 @@ const nome=id=>E.jogadores[id]?.apelido||id,f1=n=>n.toFixed(1).replace('.',','),
 const hoje=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
 const TIPO={league:'Liga',friendly:'Amistoso',playoff:'Playoff'};
 function aviso(t,erro){$('#msg').innerHTML=t?`<div class="msg ${erro?'erro':''}">${h(t)}</div>`:''}
-let fila=Promise.resolve(),solto=Promise.resolve(),soltar=()=>{};
+let lidoEm=0,fila=Promise.resolve(),solto=Promise.resolve(),soltar=()=>{};
 // Pedidos em ordem, e a tela só é redesenhada depois de soltar o mouse, para não perder o clique.
 document.addEventListener('pointerdown',()=>{soltar();solto=new Promise(r=>soltar=r)},true);
 for(const ev of ['pointerup','pointercancel'])addEventListener(ev,()=>setTimeout(soltar),true);
 const api=(a,c)=>fila=fila.then(()=>pedir(a,c));
-async function pedir(a,corpo){try{const r=await fetch('/api?a='+a,corpo?{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(corpo)}:{});const j=await r.json();if(r.status===401){await entrada('Sua entrada venceu. Digite a senha de novo.');return false}if(!r.ok)throw Error(j.erro);await solto;E=j;aviso(E.aviso);desenha();return true}
+async function pedir(a,corpo){try{const r=await fetch('/api?a='+a,corpo?{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(corpo)}:{});const j=await r.json();if(r.status===401){await entrada('Sua entrada venceu. Digite a senha de novo.');return false}if(!r.ok)throw Error(j.erro);await solto;E=j;lidoEm=Date.now();aviso(E.aviso);desenha();return true}
 catch(e){aviso(e instanceof TypeError?'Não deu para falar com o site. Confira a internet e tente de novo.':e.message,true);if(E)desenha();return false}}
 const COL=`<th>Jogos</th><th>V</th><th>Nota EA</th><th>Gols</th><th>Assist.</th><th>Desarmes</th><th>Passe</th>`;
 const cel=r=>`<td>${r.jogos}</td><td>${r.vitorias}</td><td>${f1(r.nota)}</td><td>${r.gols}</td><td>${r.assist}</td><td>${r.desarmes}</td><td>${pct(r)}</td>`;
@@ -202,12 +203,21 @@ function regras(){const g=E.regras,P={ATA:'Atacante',MEI:'Meio',DEF:'Defesa',GL:
 <dt>Empate</dt><dd>No dia, quem tem os mesmos pontos sai na ordem da sugestão, e o capitão pode trocar com o botão Subir. Na semana, a ordem usa o valor exato e depois a nota da EA.</dd></dl>`}
 const ABAS={montar:['Montar o dia',montar,'M12 5v14M5 12h14','Montar'],tabelas:['Tabelas',tabelas,'M8 4h8v5a4 4 0 0 1-8 0zM8 5H4v1a4 4 0 0 0 4 4M16 5h4v1a4 4 0 0 1-4 4M12 13v4M8 20h8'],estat:['Estatísticas',estatisticas,'M5 20v-7M12 20V5M19 20v-11'],disputa:['Disputa',disputa,'M5 5h5v6h9M5 17h5v-6'],jogadores:['Jogadores',jogadores,'M9 11a3.500 3.500 0 1 0 0-7 3.500 3.500 0 0 0 0 7zM2.500 20c0-4 3-6 6.500-6s6.500 2 6.500 6M16 4.500a3.500 3.500 0 0 1 0 6.500M18 14.500c2 .8 3.500 2.500 3.500 5.500'],regras:['Regras',regras,'M6 3h9l4 4v14H6zM9 11h7M9 15h7']};
 // Só para quem olha: avisa que o capitão está montando o dia, sem redesenhar a página.
-function mostraVivo(){const v=E&&!E.capitao&&E.vivo,x=$('#vivo'),t=v?`<em>AO VIVO</em><div><b>O capitão está montando a tabela do dia</b><span>${v.feitos?`${v.feitos} de ${v.total} jogadores já ${v.feitos===1?'tem':'têm'} pontos. `:''}Ela aparece aqui assim que for fechada.</span></div>`:'';x.hidden=!v;if(x.dataset.t!==t){x.dataset.t=t;x.innerHTML=t}}
+// Situação da tabela do dia, para quem só olha. O dia do jogo vira às 6h da manhã no horário do Brasil.
+const guardada=()=>{try{return localStorage.getItem('tabelaVista')||''}catch{return ''}};
+let vista=guardada();
+function mostraHoje(){const x=$('#hoje');x.hidden=!E||E.capitao||!!E.vivo;if(x.hidden)return;
+ const d=E.dias[0],dt=s=>s.split('-').reverse().slice(0,2).join('/'),saiu=!!d&&d.data>=new Date(Date.now()-9*36e5).toISOString().slice(0,10),nova=!!d&&d.data>vista;
+ const vendo=!!d&&!perfil&&aba==='tabelas'&&per==='dias'&&(!sel.dias||sel.dias===d.chave);
+ if(vendo&&nova)try{localStorage.setItem('tabelaVista',d.data)}catch{}
+ const t=`<span>${nova?'<em>NOVA</em> ':''}${saiu?`A tabela de hoje, ${dt(d.data)}, já está disponível.`:nova?`Saiu a tabela de ${dt(d.data)}. A de hoje ainda não saiu.`:`A tabela de hoje ainda não saiu.${d?` A última é a de ${dt(d.data)}.`:''}`}</span>${d&&!vendo?'<button id="verdia">Ver tabela</button>':''}`;
+ x.className=saiu?'saiu':'';if(x.dataset.t!==t){x.dataset.t=t;x.innerHTML=t}}
+function mostraVivo(){mostraHoje();const v=E&&!E.capitao&&E.vivo,x=$('#vivo'),t=v?`<em>AO VIVO</em><div><b>O capitão está montando a tabela do dia</b><span>${v.feitos?`${v.feitos} de ${v.total} jogadores já ${v.feitos===1?'tem':'têm'} pontos. `:''}Ela aparece aqui assim que for fechada.</span></div>`:'';x.hidden=!v;if(x.dataset.t!==t){x.dataset.t=t;x.innerHTML=t}}
 async function olhaVivo(signal){if(!E||E.capitao||document.hidden)return;const q=E.vivo?`&tem=${E.vivo.feitos}-${E.vivo.total}`:'';let v;try{const r=await fetch('/api?a=aovivo'+q,{signal});if(!r.ok)return;v=(await r.json()).vivo}catch{return}
- if(!E||E.capitao)return;const parou=E.vivo&&!v,tinha=new Set(E.dias.map(d=>d.data));E.vivo=v;mostraVivo();
- if(parou&&await api('estado')){const n=E.dias.find(d=>!tinha.has(d.data));if(n)aviso(`Saiu a tabela do dia ${n.data.split('-').reverse().join('/')}!`)}return true}
-function desenha(){mostraVivo();const y=scrollY,rl=[...document.querySelectorAll('.rol')].map(e=>e.scrollLeft),at=document.activeElement,k=at&&[...at.attributes].find(a=>a.name.startsWith('data-')),cur=at?.matches?.('input[type=text],textarea')?[at.selectionStart,at.selectionEnd]:null;
- if(!E.capitao&&aba==='montar')aba='tabelas';$('#buscar').hidden=!E.capitao;$('#sair').hidden=false;$('#sair').textContent=E.capitao?'Sair':'Trocar acesso';
+ if(!E||E.capitao)return;const parou=E.vivo&&!v;E.vivo=v;mostraVivo();
+ if(parou)await api('estado');return true}
+function desenha(){if(!E.capitao&&aba==='montar')aba='tabelas';mostraVivo();const y=scrollY,rl=[...document.querySelectorAll('.rol')].map(e=>e.scrollLeft),at=document.activeElement,k=at&&[...at.attributes].find(a=>a.name.startsWith('data-')),cur=at?.matches?.('input[type=text],textarea')?[at.selectionStart,at.selectionEnd]:null;
+ $('#buscar').hidden=!E.capitao;$('#sair').hidden=false;$('#sair').textContent=E.capitao?'Sair':'Trocar acesso';
  $('#nav').innerHTML=Object.entries(ABAS).filter(([k])=>E.capitao||k!=='montar').map(([k,[n,,d,c]])=>`<button role="tab" data-aba="${k}" aria-selected="${k===aba}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}"/></svg><span class="${c?'lg':''}">${n}</span>${c?`<span class="ct">${c}</span>`:''}</button>`).join('');
  $('#ult').textContent=E.capitao&&E.ultimaBusca?'Última busca: '+new Date(E.ultimaBusca).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'';
  if(perfil&&!E.jogadores[perfil])perfil='';$('#tela').innerHTML=perfil?pagina(perfil):ABAS[aba][1]();document.querySelectorAll('.rol').forEach((e,i)=>e.scrollLeft=rl[i]||0);if(k){const n=document.querySelector(`[${k.name}="${CSS.escape(k.value)}"]`);n?.focus();if(cur&&n?.setSelectionRange)n.setSelectionRange(...cur)}scrollTo(0,y)}
@@ -217,6 +227,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('button');i
  else if(d.perfil){if(!perfil)voltaY=scrollY;location.hash='jogador/'+encodeURIComponent(d.perfil)}
  else if(b.id==='volta'){if(history.state?.dentro)history.back();else{fechaPerfil();desenha();scrollTo(0,0)}}
  else if(d.aba){fechaPerfil();aba=d.aba;aviso(E.aviso);desenha();scrollTo(0,0)}
+ else if(b.id==='verdia'){fechaPerfil();aba='tabelas';per='dias';delete sel.dias;desenha();scrollTo(0,0)}
  else if(d.per){per=d.per;desenha()}
  else if(d.dest)api('destaque',{data:d.dia,id:d.dest});
  else if(d.ord){ordE=d.ord;desenha()}
@@ -287,5 +298,7 @@ for(const ev of ['pointerdown','scroll','keydown'])addEventListener(ev,()=>{cons
 // Voltou para a página: o pedido antigo pode ter morrido com a tela apagada, então larga ele e pergunta de novo.
 const voltou=()=>{if(document.hidden)return;toque=Date.now();ronda()};
 for(const ev of ['pageshow','focus','online'])addEventListener(ev,voltou);document.addEventListener('visibilitychange',voltou);
+// Voltou depois de um tempo fora: a tabela pode ter saído enquanto a tela estava apagada.
+document.addEventListener('visibilitychange',()=>{if(document.hidden||!E||E.capitao)return;vista=guardada();if(Date.now()-lidoEm>6e4)api('estado');else mostraHoje()});
 sessao().then(s=>s.capitao||lembrado()==='jogador'?api('estado'):entrada(),()=>entrada());
 </script></body></html>

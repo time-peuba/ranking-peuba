@@ -25,6 +25,7 @@ async function responder(p) {
     const e = abrir((await ler()).db).estado();
     return json(200, chefe ? { ...e, capitao: true } : visaoJogador({ ...e, vivo: (await noAr()).vivo }));
   }
+  if (p.method === 'GET' && a === 'copia') return chefe ? json(200, (await ler()).db) : json(401, { erro: 'Só o capitão pode baixar. Entre com a senha.' });
   // Quem já está vendo o ao vivo manda o placar que tem, e a resposta só sai quando ele muda.
   const tem = new URL(p.url).searchParams.get('tem');
   if (p.method === 'GET' && a === 'aovivo' && /^\d{1,3}-\d{1,3}$/.test(tem ?? '')) return json(200, await esperarMudar(tem, { sinal: p.signal }));

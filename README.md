@@ -54,9 +54,9 @@ A média do time entra como um jogo a mais para cada um. Assim, quem jogou pouco
 
 </details>
 
-**Semana.** De segunda a domingo: média dos pontos dos dias fechados, puxada um pouco para a média do time, mais até 3 pontos de presença.
+**Semana.** De segunda a domingo, para quem jogou pelo menos 3 dias: média dos pontos dos dias fechados, puxada um pouco para a média do time, mais até 3 pontos de presença.
 
-**Mês.** Média das **colocações** de cada dia, e a menor ganha. Quem ficou em 1º, 3º e 2º tem média 2,00. Só entra quem jogou pelo menos metade dos dias.
+**Mês.** Média das **colocações** de cada dia, e a menor ganha. Quem ficou em 1º, 3º e 2º tem média 2,00. Só entra quem jogou pelo menos 3 dias e metade dos dias do mês.
 
 **Para valer**
 - É preciso ter no mínimo **3 partidas válidas** no dia.

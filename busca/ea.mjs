@@ -21,6 +21,16 @@ export function lerElenco(html) {
   });
 }
 
+// Os números de cada um de um dos lados da partida.
+const time = (i, lado) => i.members.filter(m => num(m.teamIndex) === lado).slice(0, 11).map(m => {
+  const d = rot => num(m.details.find(x => x.label.endsWith(rot))?.value);
+  return {
+    id: m.name, pos: POS[m.position.split('_').pop()] ?? 'MEI', nota: num(m.rating), gols: num(m.goals),
+    assist: d('_ASSISTS'), chutes: d('_SHOTS'), desarmes: d('_TACKLES_MADE'),
+    passes: d('_PASSES_MADE'), tentados: d('_PASS_ATTEMPTS'), vermelhos: d('_RED_CARDS'),
+  };
+});
+
 export function lerPagina(html, agora = Date.now()) {
   const h = props(html, 'matchHistoryProps');
   if (!Array.isArray(h?.items)) throw new Error('A página da EA mudou de formato ou veio sem os jogos. Tente de novo em alguns minutos.');
@@ -39,14 +49,7 @@ export function lerPagina(html, agora = Date.now()) {
       quando: agora - num(i.playedAgo.count) * UNIDADE[un],
       rival: i.scores[eles].name, pro: num(i.scores[nos].goals), contra: num(i.scores[eles].goals),
       defesas: doClube('_SAVES'),
-      jogadores: i.members.filter(m => num(m.teamIndex) === nos).map(m => {
-        const d = rot => num(m.details.find(x => x.label.endsWith(rot))?.value);
-        return {
-          id: m.name, pos: POS[m.position.split('_').pop()] ?? 'MEI', nota: num(m.rating), gols: num(m.goals),
-          assist: d('_ASSISTS'), chutes: d('_SHOTS'), desarmes: d('_TACKLES_MADE'),
-          passes: d('_PASSES_MADE'), tentados: d('_PASS_ATTEMPTS'), vermelhos: d('_RED_CARDS'),
-        };
-      }),
+      jogadores: time(i, nos), rivais: time(i, eles),
     };
   });
 }

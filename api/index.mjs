@@ -22,7 +22,7 @@ async function responder(p) {
   const a = new URL(p.url).searchParams.get('a') ?? '', chefe = capitao(p);
   if (p.method === 'GET' && a === 'sessao') return json(200, { capitao: chefe, temSenha: temSenha() });
   if (p.method === 'GET' && a === 'estado') {
-    const e = abrir((await ler()).db).estado();
+    const e = abrir((await ler()).db).estado({ chefe });
     return json(200, chefe ? { ...e, capitao: true } : visaoJogador({ ...e, vivo: (await noAr()).vivo }));
   }
   // Quem já está vendo o ao vivo manda o placar que tem, e a resposta só sai quando ele muda.
@@ -55,7 +55,7 @@ async function responder(p) {
   if (feito === null) return json(404, { erro: 'Não encontrado.' });
   if (!feito) return json(409, { erro: 'Muita coisa mudando ao mesmo tempo. Tente de novo.' });
   if (a === 'receber') return json(200, feito.r);
-  return json(200, { ...feito.app.estado(), capitao: true });
+  return json(200, { ...feito.app.estado({ chefe: true }), capitao: true });
 }
 export default {
   async fetch(p) {

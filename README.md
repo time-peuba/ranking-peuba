@@ -26,6 +26,7 @@ O dia que ainda está sendo montado não aparece para os jogadores. A tabela só
 ## O que tem no site
 
 - 🏆 **Tabelas:** dia, semana e mês, com craque, destaques e a mula da bola.
+- 📋 **Campeonatos:** análise automática de cada partida, com o que ajeitar, o que deu certo e a meta do próximo jogo.
 - 🔴 **Ao vivo:** um aviso aparece para o time enquanto o capitão monta a tabela.
 - 📊 **Estatísticas:** nota, gols, assistências, desarmes e passes, no total do dia e jogo a jogo.
 - ⚔️ **Disputa por posição:** números lado a lado, sorteio, chaveamento e anotações do capitão.
